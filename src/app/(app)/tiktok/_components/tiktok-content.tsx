@@ -80,6 +80,7 @@ export function TikTokContent() {
             key.startsWith("tiktok-all-campaign-adgroups") ||
             key.startsWith("tiktok-campaign-daily-insights") ||
             key.startsWith("tiktok-campaign-origins") ||
+            key.startsWith("tiktok-campaign-countries") ||
             key.startsWith("tiktok-campaign-launch-sources") ||
             key.startsWith("tiktok-campaign-kanban-outcomes") ||
             key.startsWith("tiktok-archived-campaigns")

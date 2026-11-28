@@ -25,6 +25,7 @@ import { TikTokCampaignLandingUrlsButton } from "@/app/(app)/tiktok/_components/
 import type { CampaignOriginPlatform } from "@/lib/services/campaign-origin.shared"
 import { TikTokCampaignLaunchSourceLabel } from "@/app/(app)/tiktok/_components/tiktok-campaign-launch-source-label"
 import { TikTokCampaignOriginLabel } from "@/app/(app)/tiktok/_components/tiktok-campaign-origin-label"
+import { TikTokCampaignCountryLabel } from "@/app/(app)/tiktok/_components/tiktok-campaign-country-label"
 import { MetaCampaignOriginLabel } from "./meta-campaign-origin-label"
 
 function columnMeta(
@@ -109,6 +110,9 @@ export function getCampaignColumns({
             ) : null}
             {originPlatform === "tiktok" && row.original.id ? (
               <TikTokCampaignOriginLabel campaignId={row.original.id} />
+            ) : null}
+            {originPlatform === "tiktok" && row.original.id ? (
+              <TikTokCampaignCountryLabel campaignId={row.original.id} />
             ) : null}
             {originPlatform === "meta" && row.original.id ? (
               <MetaCampaignOriginLabel campaignId={row.original.id} />

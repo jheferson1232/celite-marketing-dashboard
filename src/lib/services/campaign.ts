@@ -32,6 +32,12 @@ import {
   rebuildCBOStrategyConfig,
 } from "@/lib/services/campaign-strategy-builder"
 
+import {
+  CAMPAIGN_COUNTRIES,
+  parseCampaignCountry,
+  type CampaignCountryValue,
+} from "@/lib/services/campaign-country.shared"
+
 export type { CampaignStatus } from "@/lib/campaigns/status"
 export { CAMPAIGN_STATUS_VALUES } from "@/lib/campaigns/status"
 
@@ -41,6 +47,7 @@ export type CampaignRecord = {
   status: CampaignStatus
   strategy: TikTokStrategyId
   config: CampaignStrategyConfig
+  country: CampaignCountryValue | null
   createdAt: Date
   updatedAt: Date
 }
@@ -71,6 +78,7 @@ function mapCampaignRecord(row: {
   status: string
   strategy: string
   config: unknown
+  country?: string | null
   createdAt: Date
   updatedAt: Date
 }): CampaignRecord {
@@ -98,6 +106,7 @@ function mapCampaignRecord(row: {
     status: row.status,
     strategy: row.strategy as TikTokStrategyId,
     config,
+    country: row.country ? parseCampaignCountry(row.country) : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -126,9 +135,14 @@ export async function createCampaign(input: {
   strategy: TikTokStrategyId
   pixelId?: string
   authCode?: string
+  country?: CampaignCountryValue | null
   abo?: UpdateCampaignABOInput
   cbo?: UpdateCampaignCBOInput
 }): Promise<CampaignRecord> {
+  if (input.country && !CAMPAIGN_COUNTRIES.includes(input.country)) {
+    throw new Error("País no válido")
+  }
+
   if (!isTikTokStrategyId(input.strategy)) {
     throw new Error("Estrategia no válida")
   }
@@ -213,6 +227,7 @@ export async function createCampaign(input: {
       status,
       strategy: input.strategy,
       config,
+      country: input.country ?? null,
     },
   })
 

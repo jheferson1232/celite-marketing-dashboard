@@ -4,6 +4,7 @@ import { createServerAction } from "@/lib/create-server-action"
 import type { ABODynamicFields, CBODynamicFields } from "@/lib/config/tiktok-strategies"
 import type { TikTokStrategyId } from "@/lib/config/tiktok-strategies"
 import type { CampaignStatus } from "@/lib/campaigns/status"
+import type { CampaignCountryValue } from "@/lib/services/campaign-country.shared"
 import {
   createCampaign,
   deleteCampaign,
@@ -43,6 +44,7 @@ export const createCampaignAction = createServerAction(
     strategy: TikTokStrategyId
     pixelId?: string
     authCode?: string
+    country?: CampaignCountryValue | null
     aboDynamic?: ABODynamicFields
     aboLandingPages?: UpdateCampaignABOInput["landingPages"]
     aboCreatives?: UpdateCampaignABOInput["creatives"]
@@ -56,6 +58,7 @@ export const createCampaignAction = createServerAction(
       strategy: input.strategy,
       pixelId: input.pixelId,
       authCode: input.authCode,
+      country: input.country,
       ...(input.aboDynamic &&
       input.aboLandingPages &&
       input.aboCreatives

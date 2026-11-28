@@ -16,6 +16,11 @@ import type {
 import type { TikTokStrategyId } from "@/lib/config/tiktok-strategies"
 import type { CampaignStatus } from "@/lib/campaigns/status"
 import {
+  CAMPAIGN_COUNTRIES,
+  CAMPAIGN_COUNTRY_LABELS,
+  type CampaignCountryValue,
+} from "@/lib/services/campaign-country.shared"
+import {
   buildEmptyABOStrategyConfig,
   buildEmptyCBOStrategyConfig,
 } from "@/lib/services/campaign-strategy-builder"
@@ -39,6 +44,7 @@ export function CampaignCreateContent() {
   const [pendingName, setPendingName] = useState("")
   const [pendingStatus, setPendingStatus] = useState<CampaignStatus>("draft")
   const [strategy, setStrategy] = useState<TikTokStrategyId>("ABO")
+  const [country, setCountry] = useState<CampaignCountryValue>("pe")
   const [strategyFormKey, setStrategyFormKey] = useState(0)
   const [pendingVariantId, setPendingVariantId] = useState("")
   const [pendingVariantName, setPendingVariantName] = useState("")
@@ -111,6 +117,7 @@ export function CampaignCreateContent() {
             strategy,
             pixelId: pendingPixelId,
             authCode: pendingAuthCode.trim() || undefined,
+            country,
             aboDynamic: {
               ...pendingAbo.dynamic,
               variantId: pendingVariantId,
@@ -135,6 +142,7 @@ export function CampaignCreateContent() {
             strategy,
             pixelId: pendingPixelId,
             authCode: pendingAuthCode.trim() || undefined,
+            country,
             cboDynamic: {
               ...pendingCbo.dynamic,
               variantId: pendingVariantId,
@@ -257,6 +265,33 @@ export function CampaignCreateContent() {
               </select>
               <p className="text-xs text-muted-foreground">
                 {strategies.find((entry) => entry.id === strategy)?.description}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="campaign-create-country"
+                className="text-sm font-medium"
+              >
+                País
+              </label>
+              <select
+                id="campaign-create-country"
+                className="border-input bg-background flex h-9 w-full rounded-md border px-3 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                value={country}
+                disabled={createMutation.isPending}
+                onChange={(event) =>
+                  setCountry(event.target.value as CampaignCountryValue)
+                }
+              >
+                {CAMPAIGN_COUNTRIES.map((value) => (
+                  <option key={value} value={value}>
+                    {CAMPAIGN_COUNTRY_LABELS[value]}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                Al lanzar, la campaña de TikTok queda etiquetada con este país.
               </p>
             </div>
 

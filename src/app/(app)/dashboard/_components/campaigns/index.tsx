@@ -39,6 +39,11 @@ import {
   useCampaignIdsForSelectedOrigins,
   type OriginFilterValue,
 } from "./campaign-origin-filter"
+import {
+  CampaignCountryFilter,
+  useCampaignIdsForSelectedCountries,
+  type CountryFilterValue,
+} from "./campaign-country-filter"
 import type { CampaignOriginPlatform } from "@/lib/services/campaign-origin.shared"
 import { CampaignStatusFilters } from "./campaign-status-filters"
 import { getCampaignColumns } from "./columns"
@@ -157,6 +162,10 @@ export function CampaignsTable({
   const [selectedOrigins, setSelectedOrigins] = React.useState<
     Set<OriginFilterValue>
   >(() => new Set())
+  const [selectedCountries, setSelectedCountries] = React.useState<
+    Set<CountryFilterValue>
+  >(() => new Set())
+  const showCountryFilter = originPlatform === "tiktok"
   const tableData = data ?? EMPTY_DATA
   const allCampaignIds = React.useMemo(
     () => tableData.map((row) => row.id),
@@ -171,6 +180,11 @@ export function CampaignsTable({
     originPlatform ?? "tiktok",
     selectedOrigins,
     allCampaignIds
+  )
+  const countryCampaignIds = useCampaignIdsForSelectedCountries(
+    selectedCountries,
+    allCampaignIds,
+    showCountryFilter
   )
   const { columnVisibility, setColumnVisibility } =
     usePersistedColumnVisibility(
@@ -374,6 +388,11 @@ export function CampaignsTable({
         ? productFilteredRows
         : productFilteredRows.filter((row) => originCampaignIds.has(row.id))
 
+    const countryFilteredRows =
+      countryCampaignIds == null
+        ? originFilteredRows
+        : originFilteredRows.filter((row) => countryCampaignIds.has(row.id))
+
     let conversionsCount = 0
     let messagesCount = 0
     if (!enableTikTokManage) {
@@ -394,7 +413,7 @@ export function CampaignsTable({
       statusCounts: counts,
       activeCampaignCount: activeCount,
       totalCampaignCount: tableData.length,
-      filteredTableData: originFilteredRows,
+      filteredTableData: countryFilteredRows,
       conversionsCount,
       messagesCount,
     }
@@ -403,6 +422,7 @@ export function CampaignsTable({
     metricsCurrency,
     enableTikTokManage,
     originCampaignIds,
+    countryCampaignIds,
     performanceCountsAtAdSetLevel,
     productCampaignIds,
     showMetaActiveCampaignFilter,
@@ -541,6 +561,13 @@ export function CampaignsTable({
               campaignIds={allCampaignIds}
               selectedOrigins={selectedOrigins}
               onSelectedOriginsChange={setSelectedOrigins}
+            />
+          ) : null}
+          {showCountryFilter ? (
+            <CampaignCountryFilter
+              campaignIds={allCampaignIds}
+              selectedCountries={selectedCountries}
+              onSelectedCountriesChange={setSelectedCountries}
             />
           ) : null}
           <ColumnVisibilityToggle table={table} />

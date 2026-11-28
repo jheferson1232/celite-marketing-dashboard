@@ -28,6 +28,7 @@ import {
 } from "./launch-progress"
 import type { LaunchCheckItem } from "./launch-preflight"
 import { markTikTokCampaignLaunchedFromDashboard } from "./campaign-launch-source"
+import { setTikTokCampaignCountry } from "./campaign-country"
 import { stageCampaignAdgroupVideosFromBlob } from "./stage-campaign-videos"
 import { hasTikTokCredentialsConfigured } from "./tiktok-credentials.server"
 import { listTikTokAdAccounts } from "./ad-accounts"
@@ -421,6 +422,17 @@ export async function launchTikTokCampaignFromCampaign(
       result.campaignId,
       campaign.createdAt
     )
+
+    if (campaign.country) {
+      try {
+        await setTikTokCampaignCountry({
+          campaignId: result.campaignId,
+          country: campaign.country,
+        })
+      } catch (error) {
+        console.error("[launch] no se pudo guardar el país", error)
+      }
+    }
 
     const metricsSnapshot = metrics.finish()
     logLaunchMetrics(campaignId, metricsSnapshot)
