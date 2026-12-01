@@ -13,6 +13,13 @@ export const CAMPAIGN_COUNTRY_LABELS: Record<CampaignCountryValue, string> = {
   co: "Colombia",
 }
 
+/** location_ids de TikTok Ads (GeoNames) por país. */
+export const TIKTOK_LOCATION_ID_BY_COUNTRY: Record<CampaignCountryValue, string> =
+  {
+    pe: "3932488",
+    co: "3686110",
+  }
+
 export function parseCampaignCountry(raw: string): CampaignCountryValue | null {
   return CAMPAIGN_COUNTRIES.includes(raw as CampaignCountryValue)
     ? (raw as CampaignCountryValue)

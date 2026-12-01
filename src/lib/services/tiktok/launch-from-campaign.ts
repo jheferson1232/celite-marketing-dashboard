@@ -29,6 +29,7 @@ import {
 import type { LaunchCheckItem } from "./launch-preflight"
 import { markTikTokCampaignLaunchedFromDashboard } from "./campaign-launch-source"
 import { setTikTokCampaignCountry } from "./campaign-country"
+import { TIKTOK_LOCATION_ID_BY_COUNTRY } from "@/lib/services/campaign-country.shared"
 import { stageCampaignAdgroupVideosFromBlob } from "./stage-campaign-videos"
 import { hasTikTokCredentialsConfigured } from "./tiktok-credentials.server"
 import { listTikTokAdAccounts } from "./ad-accounts"
@@ -109,6 +110,10 @@ function buildLaunchConfigFromCampaign(
     campaign: {
       ...launchConfig.campaign,
       name: campaign.name.trim() || launchConfig.campaign.name,
+      // El país elegido en /campaigns define la ubicación del conjunto.
+      ...(campaign.country
+        ? { location_ids: [TIKTOK_LOCATION_ID_BY_COUNTRY[campaign.country]] }
+        : {}),
     },
   }
 }
