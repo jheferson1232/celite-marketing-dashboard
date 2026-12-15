@@ -115,12 +115,12 @@ export function SummaryCountryContent({
         <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
           Campañas
         </h2>
-        <div className="rounded-lg border">
+        <div className="min-w-0 rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Campaña</TableHead>
-                <TableHead>Cuenta</TableHead>
+                <TableHead className="hidden sm:table-cell">Cuenta</TableHead>
                 <TableHead className="text-right">Gasto</TableHead>
                 <TableHead className="text-right">Compras</TableHead>
                 <TableHead className="text-right">CPA</TableHead>
@@ -139,7 +139,7 @@ export function SummaryCountryContent({
               ) : (
                 data.campaigns.map((row) => (
                   <TableRow key={row.campaignId}>
-                    <TableCell className="max-w-[28rem] whitespace-normal">
+                    <TableCell className="max-w-[28rem] min-w-[10rem] whitespace-normal">
                       <span className="flex items-center gap-2">
                         <span
                           className={cn(
@@ -153,7 +153,7 @@ export function SummaryCountryContent({
                         <span className="break-words">{row.name}</span>
                       </span>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">
                       {row.accountName}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">

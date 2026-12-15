@@ -124,17 +124,23 @@ export function SummaryContent() {
         />
       </div>
 
-      <Tabs defaultValue="general" className="flex flex-col gap-6 sm:gap-8">
+      <Tabs
+        defaultValue="general"
+        className="flex w-full min-w-0 flex-col gap-6 sm:gap-8"
+      >
         <TabsList>
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="peru">Perú</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="peru">
+        <TabsContent value="peru" className="min-w-0">
           <SummaryCountryContent dateRange={dateRange} country="pe" />
         </TabsContent>
 
-        <TabsContent value="general" className="flex flex-col gap-6 sm:gap-8">
+        <TabsContent
+          value="general"
+          className="flex min-w-0 flex-col gap-6 sm:gap-8"
+        >
           {isError ? (
             <p className="text-sm text-destructive">
               {error?.message ?? "No se pudo cargar el resumen."}
