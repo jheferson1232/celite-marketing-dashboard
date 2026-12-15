@@ -19,6 +19,17 @@ export function convertPenToCop(pen: number): number {
   return Number.isFinite(cop) ? cop : 0
 }
 
+/** Meta: solo PEN se convierte; COP o moneda desconocida se deja igual. */
+export function convertMetaSpendToCop(
+  amount: number,
+  currency: string | null | undefined
+): number {
+  if ((currency ?? "").trim().toUpperCase() === "PEN") {
+    return convertPenToCop(amount)
+  }
+  return Number.isFinite(amount) ? amount : 0
+}
+
 /** COP se deja igual; PEN se convierte a COP. */
 export function convertToCopIfPen(
   amount: number,

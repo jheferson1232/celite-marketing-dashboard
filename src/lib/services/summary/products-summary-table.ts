@@ -1,4 +1,7 @@
-import { convertToCopIfPen } from "@/lib/format/pen-to-cop"
+import {
+  convertMetaSpendToCop,
+  convertToCopIfPen,
+} from "@/lib/format/pen-to-cop"
 import {
   campaignInsightsToMap,
   fetchAllCampaignInsights,
@@ -209,13 +212,19 @@ async function loadBatchCampaignMetrics(dateRange: DateRange): Promise<{
   const [metaByCampaign, tiktokByCampaign] = await Promise.all([
     pacedMetaRequest(async () => {
       const accounts = await listMetaAdAccounts()
-      const accountIds =
+      const accountList: Array<{
+        accountId: string | undefined
+        currency: string | null
+      }> =
         accounts.length > 0
-          ? accounts.map((account) => account.accountId)
-          : [undefined]
+          ? accounts.map((account) => ({
+              accountId: account.accountId,
+              currency: account.currency,
+            }))
+          : [{ accountId: undefined, currency: null }]
 
       const maps = await Promise.all(
-        accountIds.map(async (accountId) =>
+        accountList.map(async ({ accountId, currency }) =>
           withMetaDashboardAccount(accountId, async () => {
             const api = getMetaClient()
             const rows = await fetchAllCampaignInsights(api, dateRange)
@@ -226,7 +235,12 @@ async function loadBatchCampaignMetrics(dateRange: DateRange): Promise<{
               const { spend, purchases, cpa } =
                 getPurchaseSpendAndCpaFromInsight(insight)
               if (spend <= 0 && purchases <= 0) continue
-              metrics.set(campaignId, { spend, purchases, cpa })
+              const spendCop = convertMetaSpendToCop(spend, currency)
+              metrics.set(campaignId, {
+                spend: spendCop,
+                purchases,
+                cpa: purchases > 0 ? spendCop / purchases : cpa,
+              })
             }
 
             return metrics
@@ -353,7 +367,7 @@ async function fetchSummaryProductsTable(
 export async function getSummaryProductsTable(
   dateRange: DateRange
 ): Promise<SummaryProductsTable> {
-  const cacheKey = `summary-products:v9:${dateRange.from}:${dateRange.to}`
+  const cacheKey = `summary-products:v10:${dateRange.from}:${dateRange.to}`
   return withMetaCache(cacheKey, SUMMARY_PRODUCTS_TTL_MS, () =>
     fetchSummaryProductsTable(dateRange)
   )

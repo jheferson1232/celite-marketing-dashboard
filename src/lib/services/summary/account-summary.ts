@@ -109,6 +109,6 @@ async function fetchSummaryKpis(dateRange: DateRange): Promise<SummaryKpis> {
 }
 
 export async function getSummaryKpis(dateRange: DateRange): Promise<SummaryKpis> {
-  const cacheKey = `summary-kpis:v6:${dateRange.from}:${dateRange.to}:${getPenToCopRate()}`
+  const cacheKey = `summary-kpis:v7:${dateRange.from}:${dateRange.to}:${getPenToCopRate()}`
   return withMetaCache(cacheKey, SUMMARY_TTL_MS, () => fetchSummaryKpis(dateRange))
 }

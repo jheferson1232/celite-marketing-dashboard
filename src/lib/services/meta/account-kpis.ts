@@ -1,4 +1,5 @@
 import { buildDateKeys } from "@/lib/date"
+import { convertMetaSpendToCop } from "@/lib/format/pen-to-cop"
 import { getAddToCartFromActions } from "./add-to-cart"
 import { listMetaAdAccounts } from "./meta-ad-accounts"
 import { getMetaClient } from "./meta"
@@ -205,9 +206,14 @@ async function fetchAllAccountsKpis(dateRange: DateRange): Promise<AccountKpis> 
     ACCOUNT_FETCH_CONCURRENCY,
     async (account) => {
       try {
-        return await withMetaDashboardAccount(account.accountId, () =>
+        const kpis = await withMetaDashboardAccount(account.accountId, () =>
           fetchAccountKpis(dateRange)
         )
+        // Cuentas en soles: el gasto pasa a COP antes de sumar.
+        return {
+          ...kpis,
+          totalSpend: convertMetaSpendToCop(kpis.totalSpend, account.currency),
+        }
       } catch (error) {
         console.warn(
           `[meta] No se pudieron obtener KPIs de ${account.accountId} (${account.name}):`,
@@ -225,11 +231,11 @@ async function fetchAllAccountsKpis(dateRange: DateRange): Promise<AccountKpis> 
   return mergeAccountKpis(succeeded)
 }
 
-/** Suma gasto y compras de todas las cuentas Meta accesibles con el token. */
+/** Suma gasto (en COP; cuentas PEN convertidas) y compras de todas las cuentas Meta. */
 export async function getAllMetaAccountKpis(
   dateRange: DateRange
 ): Promise<AccountKpis> {
-  const cacheKey = `all-account-kpis:v1:${dateRange.from}:${dateRange.to}`
+  const cacheKey = `all-account-kpis:v2-cop:${dateRange.from}:${dateRange.to}`
   return withMetaCache(cacheKey, ACCOUNT_KPIS_TTL_MS, () =>
     fetchAllAccountsKpis(dateRange)
   )
