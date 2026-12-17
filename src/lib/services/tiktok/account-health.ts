@@ -30,6 +30,8 @@ export type TikTokAdAccountHealth = {
   creditLimit: number | null
   creditAvailable: number | null
   creditConsumed: number | null
+  /** Business Center dueño de la cuenta: el saldo se recarga desde ahí. */
+  ownerBcId: string | null
   currency: CurrencyCode
 }
 
@@ -662,6 +664,7 @@ async function fetchTikTokAdAccountHealth(input: {
     creditLimit,
     creditAvailable,
     creditConsumed,
+    ownerBcId: balanceInfo?.owner_bc_id || null,
     currency,
   }
 }
@@ -705,6 +708,7 @@ export async function getTikTokAdAccountsHealth(): Promise<
           creditLimit: null,
           creditAvailable: null,
           creditConsumed: null,
+          ownerBcId: null,
           currency: toCurrencyCode(row.currency),
         }
       }
@@ -735,6 +739,7 @@ export async function getTikTokAdAccountsHealth(): Promise<
           creditLimit: null,
           creditAvailable: null,
           creditConsumed: null,
+          ownerBcId: null,
           currency: toCurrencyCode(row.currency),
         }
       }

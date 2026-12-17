@@ -63,6 +63,7 @@ export interface TikTokAd {
   tiktok_item_id?: string
   identity_id?: string
   identity_type?: string
+  identity_authorized_bc_id?: string | null
   ad_format?: string
   ad_text?: string
   call_to_action?: string

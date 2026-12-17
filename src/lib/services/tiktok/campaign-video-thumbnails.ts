@@ -1,4 +1,5 @@
 import { normalizeTikTokMediaUrl } from "@/lib/services/sociavault/tiktok-media-hosts"
+import { mapWithConcurrency } from "./concurrency"
 import { fetchAllPages } from "./fetch-all-pages"
 import { listTikTokSparkPosts } from "./spark-posts"
 import {
@@ -24,6 +25,8 @@ const AD_FIELDS = JSON.stringify([
   "tiktok_item_id",
   "ad_format",
   "identity_id",
+  "identity_type",
+  "identity_authorized_bc_id",
 ])
 
 /** Solo covers/posters — sin preview_url ni video_url (pesados). */
@@ -114,6 +117,60 @@ async function fetchImageUrls(
   return map
 }
 
+const IDENTITY_VIDEO_CONCURRENCY = 4
+
+/**
+ * Anuncios con posts del perfil (TT_USER / BC_AUTH_TT): la portada se pide por
+ * item con la identidad del propio anuncio.
+ */
+async function fetchIdentityCovers(
+  ads: TikTokAd[]
+): Promise<Map<string, string>> {
+  const adByItemId = new Map<string, TikTokAd>()
+  for (const ad of ads) {
+    if (!ad.tiktok_item_id || !ad.identity_id || !ad.identity_type) continue
+    const itemId = String(ad.tiktok_item_id)
+    if (!adByItemId.has(itemId)) adByItemId.set(itemId, ad)
+  }
+
+  const map = new Map<string, string>()
+  if (adByItemId.size === 0) return map
+
+  const { client: api, advertiserId } = await getTikTokRequestContext()
+  await mapWithConcurrency(
+    [...adByItemId],
+    IDENTITY_VIDEO_CONCURRENCY,
+    async ([itemId, ad]) => {
+      try {
+        const { data } = await api.get<
+          TikTokApiResponse<{
+            video_detail?: { video_info?: { poster_url?: string } }
+          }>
+        >("/identity/video/info/", {
+          params: {
+            advertiser_id: advertiserId,
+            identity_type: ad.identity_type,
+            identity_id: ad.identity_id,
+            item_id: itemId,
+            ...(ad.identity_authorized_bc_id
+              ? { identity_authorized_bc_id: ad.identity_authorized_bc_id }
+              : {}),
+          },
+        })
+        const cover = data.data?.video_detail?.video_info?.poster_url?.trim()
+        if (cover) map.set(itemId, normalizeTikTokMediaUrl(cover))
+      } catch (error) {
+        console.error(
+          `Error fetching TikTok profile video cover ${itemId}:`,
+          error instanceof Error ? error.message : error
+        )
+      }
+    }
+  )
+
+  return map
+}
+
 async function fetchSparkCovers(
   itemIds: string[]
 ): Promise<Map<string, string>> {
@@ -184,10 +241,16 @@ async function fetchCampaignVideoThumbnailsUncached(
     ...new Set(ads.flatMap((ad) => ad.image_ids ?? []).filter(Boolean)),
   ]
 
-  const [videoCovers, sparkCovers, imageUrls] = await Promise.all([
+  const [videoCovers, identityCovers, imageUrls] = await Promise.all([
     fetchCoverByVideoIds(videoIds),
-    fetchSparkCovers(sparkItemIds),
+    fetchIdentityCovers(ads),
     fetchImageUrls(imageIds),
+  ])
+  const sparkCovers = new Map([
+    ...(await fetchSparkCovers(
+      sparkItemIds.filter((id) => !identityCovers.has(id))
+    )),
+    ...identityCovers,
   ])
 
   const byKey = new Map<string, TikTokCampaignVideoThumbnail>()
@@ -215,7 +278,7 @@ export async function getTikTokCampaignVideoThumbnails(
 
   const run = async () => {
     const cacheKey = await buildTikTokCacheKey(
-      `campaign-video-thumbs:v2:${id}`
+      `campaign-video-thumbs:v3:${id}`
     )
     return withTikTokCache(cacheKey, THUMBNAILS_TTL_MS, () =>
       fetchCampaignVideoThumbnailsUncached(id)

@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { format, isValid, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
-import { RiCalendarScheduleLine, RiRefreshLine, RiAdvertisementLine } from "@remixicon/react"
+import {
+  RiAddLine,
+  RiAdvertisementLine,
+  RiCalendarScheduleLine,
+  RiCloseLine,
+  RiRefreshLine,
+} from "@remixicon/react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -46,13 +52,23 @@ import type {
   BufferPostInvestment,
   BufferPostVideoAd,
 } from "@/lib/services/buffer/post-investment"
+import type {
+  BufferManualAd,
+  BufferManualAdKey,
+  BufferManualAds,
+  StoredBufferSnapshot,
+} from "@/lib/services/buffer/buffer-store"
 import {
+  addBufferManualAdsAction,
   getSavedBufferSnapshotAction,
   refreshBufferBoardAction,
   refreshBufferTikTokInvestmentsAction,
+  removeBufferManualAdAction,
 } from "../_actions/buffer"
 
 const BUFFER_SNAPSHOT_KEY = ["buffer-snapshot"] as const
+const EMPTY_ADS: BufferPostVideoAd[] = []
+const EMPTY_MANUAL_ADS: BufferManualAd[] = []
 
 const STATUS_LABEL: Record<BufferPostStatus, string> = {
   scheduled: "Programados",
@@ -392,7 +408,8 @@ export function BufferContent() {
               channelName={
                 channels.find((channel) => channel.id === post.channelId)?.name
               }
-              catalog={snapshot?.catalog ?? []}
+              catalog={snapshot?.catalog ?? EMPTY_ADS}
+              manualAds={snapshot?.manualAds[post.id] ?? EMPTY_MANUAL_ADS}
               investment={
                 post.channelService.toLowerCase() === "tiktok"
                   ? investmentByPostId.get(post.id) ?? null
@@ -873,6 +890,39 @@ function postPickerAds(
   return mergeVideoAdsWithCatalog(videoAds, catalog)
 }
 
+function manualAdKey(ad: BufferManualAdKey) {
+  return `${ad.campaignId}:${ad.adgroupId}`
+}
+
+/** Suma los conjuntos agregados a mano a los detectados por video. */
+function withManualAds(
+  detected: BufferPostVideoAd[] | null,
+  manualAds: BufferManualAd[],
+  catalog: BufferPostVideoAd[]
+): BufferPostVideoAd[] | null {
+  if (manualAds.length === 0) return detected
+  const byAdId = new Map((detected ?? []).map((ad) => [ad.adId, ad]))
+  const catalogKeys = new Set<string>()
+  const manualKeys = new Set(manualAds.map(manualAdKey))
+  for (const ad of catalog) {
+    const key = manualAdKey(ad)
+    if (!manualKeys.has(key)) continue
+    catalogKeys.add(key)
+    if (!byAdId.has(ad.adId)) byAdId.set(ad.adId, ad)
+  }
+  for (const item of manualAds) {
+    const key = manualAdKey(item)
+    if (catalogKeys.has(key)) continue
+    byAdId.set(`manual:${key}`, {
+      ...item,
+      adId: `manual:${key}`,
+      adName: item.adgroupName,
+      operationStatus: null,
+    })
+  }
+  return [...byAdId.values()]
+}
+
 function resolvePickerSelection(input: {
   bufferPostId: string
   bufferVideoId: string | null
@@ -904,10 +954,14 @@ function resolvePickerSelection(input: {
 
 function PostVideoAds({
   ads,
+  detectedAds,
+  manualAds,
   bufferPostId,
   bufferVideoId,
 }: {
   ads: BufferPostVideoAd[]
+  detectedAds: BufferPostVideoAd[]
+  manualAds: BufferManualAd[]
   bufferPostId: string
   bufferVideoId: string | null
 }) {
@@ -920,12 +974,24 @@ function PostVideoAds({
     const next = resolvePickerSelection({
       bufferPostId,
       bufferVideoId,
-      ads,
+      ads: detectedAds,
     })
     setCampaignIds(next.campaignIds)
     setAdgroupIds(next.adgroupIds)
     setFromTikTokDashboard(next.fromTikTokDashboard)
-  }, [bufferPostId, bufferVideoId, ads])
+  }, [bufferPostId, bufferVideoId, detectedAds])
+
+  // Va después: lo agregado a mano entra seleccionado sin perder lo ya elegido.
+  useEffect(() => {
+    if (manualAds.length === 0) return
+    setCampaignIds((current) => [
+      ...new Set([...current, ...manualAds.map((ad) => ad.campaignId)]),
+    ])
+    setAdgroupIds((current) => [
+      ...new Set([...current, ...manualAds.map((ad) => ad.adgroupId)]),
+    ])
+  }, [manualAds, bufferPostId, bufferVideoId, detectedAds])
+
   const selectedCampaignIds = campaignIds.filter((id) =>
     campaigns.some((campaign) => campaign.value === id)
   )
@@ -991,21 +1057,238 @@ function PostVideoAds({
   )
 }
 
+function catalogCampaignOptions(ads: BufferPostVideoAd[]): VideoOption[] {
+  const names = new Map<string, { label: string; account: string }>()
+  for (const ad of ads) {
+    if (names.has(ad.campaignId)) continue
+    names.set(ad.campaignId, {
+      label: ad.campaignName,
+      account: ad.accountName?.trim() ?? "",
+    })
+  }
+  return [...names.entries()].map(([value, item]) => ({
+    value,
+    label: item.account ? `${item.label} · ${item.account}` : item.label,
+  }))
+}
+
+function ManualAdsEditor({
+  postId,
+  catalog,
+  linkedAds,
+  manualAds,
+}: {
+  postId: string
+  catalog: BufferPostVideoAd[]
+  linkedAds: BufferPostVideoAd[]
+  manualAds: BufferManualAd[]
+}) {
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [campaignIds, setCampaignIds] = useState<string[]>([])
+  const [adgroupIds, setAdgroupIds] = useState<string[]>([])
+
+  const available = useMemo(() => {
+    if (!open) return EMPTY_ADS
+    const linked = new Set(linkedAds.map(manualAdKey))
+    return catalog.filter((ad) => !linked.has(manualAdKey(ad)))
+  }, [open, catalog, linkedAds])
+  const campaigns = useMemo(() => catalogCampaignOptions(available), [available])
+  const adgroups = useMemo(
+    () => adgroupOptions(available, campaignIds),
+    [available, campaignIds]
+  )
+
+  const close = () => {
+    setOpen(false)
+    setCampaignIds([])
+    setAdgroupIds([])
+  }
+  const saveManualAds = (next: BufferManualAds | undefined) => {
+    if (!next) return
+    queryClient.setQueryData<StoredBufferSnapshot | null>(
+      BUFFER_SNAPSHOT_KEY,
+      (current) => (current ? { ...current, manualAds: next } : current)
+    )
+  }
+
+  const addMutation = useMutation({
+    mutationFn: (ads: BufferManualAdKey[]) =>
+      runServerAction(addBufferManualAdsAction({ postId, ads })),
+    onSuccess: (next) => {
+      saveManualAds(next)
+      close()
+    },
+  })
+  const removeMutation = useMutation({
+    mutationFn: (ad: BufferManualAdKey) =>
+      runServerAction(
+        removeBufferManualAdAction({
+          postId,
+          campaignId: ad.campaignId,
+          adgroupId: ad.adgroupId,
+        })
+      ),
+    onSuccess: saveManualAds,
+  })
+  const isPending = addMutation.isPending || removeMutation.isPending
+  const error = addMutation.error ?? removeMutation.error
+
+  const selectedAds = () => {
+    const keys = new Map<string, BufferManualAdKey>()
+    for (const ad of available) {
+      if (!campaignIds.includes(ad.campaignId)) continue
+      if (!adgroupIds.includes(ad.adgroupId)) continue
+      keys.set(manualAdKey(ad), {
+        campaignId: ad.campaignId,
+        adgroupId: ad.adgroupId,
+      })
+    }
+    return [...keys.values()]
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {manualAds.length > 0 ? (
+        <ul
+          aria-label="Agregados a mano"
+          className="flex flex-wrap items-center gap-1"
+        >
+          {manualAds.map((ad) => {
+            const name = `${ad.campaignName} · ${ad.adgroupName}`
+            return (
+              <li
+                key={manualAdKey(ad)}
+                className="bg-muted flex max-w-full min-w-0 items-center gap-1 rounded-md py-0.5 pr-0.5 pl-2 text-[11px]"
+              >
+                <span className="truncate" title={name}>
+                  {name}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={`Quitar ${name}`}
+                  disabled={isPending}
+                  onClick={() => removeMutation.mutate(ad)}
+                >
+                  <RiCloseLine />
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : null}
+
+      {open ? (
+        <div className="flex max-w-xl flex-col gap-2 rounded-md border p-2">
+          {catalog.length === 0 ? (
+            <p className="text-muted-foreground text-xs">
+              No hay campañas guardadas. Pulsa Actualizar métricas TikTok.
+            </p>
+          ) : (
+            <>
+              <MultiPicker
+                label="Campaña"
+                placeholder="Buscar campaña…"
+                options={campaigns}
+                value={campaignIds}
+                onValueChange={(next) => {
+                  const added = next.filter((id) => !campaignIds.includes(id))
+                  setCampaignIds(next)
+                  // Una campaña nueva entra con todos sus conjuntos.
+                  setAdgroupIds((current) => [
+                    ...new Set(
+                      available.flatMap((ad) =>
+                        added.includes(ad.campaignId) ||
+                        (next.includes(ad.campaignId) &&
+                          current.includes(ad.adgroupId))
+                          ? [ad.adgroupId]
+                          : []
+                      )
+                    ),
+                  ])
+                }}
+              />
+              <MultiPicker
+                label="Conjunto"
+                placeholder={
+                  campaignIds.length === 0
+                    ? "Elige primero una campaña"
+                    : "Buscar conjunto…"
+                }
+                options={adgroups}
+                value={adgroupIds}
+                onValueChange={setAdgroupIds}
+              />
+            </>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={isPending}
+              onClick={close}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isPending || adgroupIds.length === 0}
+              onClick={() => addMutation.mutate(selectedAds())}
+            >
+              {addMutation.isPending ? "Agregando…" : "Agregar"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 w-fit text-xs"
+          onClick={() => setOpen(true)}
+        >
+          <RiAddLine />
+          Agregar campaña o conjunto
+        </Button>
+      )}
+
+      {error ? (
+        <p role="alert" className="text-destructive text-xs">
+          {error instanceof Error ? error.message : "No se pudo guardar el cambio."}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 function PostRow({
   post,
   channelName,
   catalog,
+  manualAds,
   investment,
   investmentLoading,
 }: {
   post: BufferPost
   channelName?: string
   catalog: BufferPostVideoAd[]
+  manualAds: BufferManualAd[]
   investment: BufferPostInvestment | null
   investmentLoading: boolean
 }) {
   const thumbnail = post.assets.find((asset) => asset.thumbnail)?.thumbnail
-  const pickerAds = postPickerAds(catalog, investment)
+  const detectedAds = useMemo(
+    () => postPickerAds(catalog, investment),
+    [catalog, investment]
+  )
+  const pickerAds = useMemo(
+    () => withManualAds(detectedAds, manualAds, catalog),
+    [detectedAds, manualAds, catalog]
+  )
   const bufferVideoId = videoIdFromBufferExternalLink(post.externalLink)
 
   return (
@@ -1030,6 +1313,8 @@ function PostRow({
             {pickerAds != null ? (
               <PostVideoAds
                 ads={pickerAds}
+                detectedAds={detectedAds ?? EMPTY_ADS}
+                manualAds={manualAds}
                 bufferPostId={post.id}
                 bufferVideoId={bufferVideoId}
               />
@@ -1037,10 +1322,17 @@ function PostRow({
               <p className="text-muted-foreground text-xs">Cargando TikTok Ads…</p>
             ) : (
               <p className="text-muted-foreground text-xs">
-                Sin anuncios TikTok vinculados a este video. Usá «Pasar a Buffer» en
-                el creativo del dashboard TikTok o pulsa Actualizar métricas TikTok.
+                Sin anuncios TikTok vinculados a este video. Agrégalos aquí abajo, usa
+                «Pasar a Buffer» en el creativo del dashboard TikTok o pulsa Actualizar
+                métricas TikTok.
               </p>
             )}
+            <ManualAdsEditor
+              postId={post.id}
+              catalog={catalog}
+              linkedAds={pickerAds ?? EMPTY_ADS}
+              manualAds={manualAds}
+            />
           </>
         ) : null}
         <p className="text-muted-foreground flex min-w-0 items-center gap-x-1.5 truncate text-[11px]">

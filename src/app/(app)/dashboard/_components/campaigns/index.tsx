@@ -17,6 +17,7 @@ import {
   TableCell,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { useIsMobile } from "@/hooks/use-mobile"
 import {
   META_DASHBOARD_CURRENCY,
   type CurrencyCode,
@@ -28,6 +29,7 @@ import type {
 } from "@/lib/services/meta/types"
 import { getCampaignAdSets } from "../../_actions/campaign-adsets"
 import { CampaignAdSetsExpandedRow } from "./campaign-adsets-expanded-row"
+import { CampaignMobileCards } from "./campaign-mobile-cards"
 import { CampaignDetailsSheet } from "./campaign-details-sheet"
 import { CampaignObjectiveFilters } from "./campaign-objective-filters"
 import {
@@ -145,6 +147,7 @@ export function CampaignsTable({
   originPlatform,
   metricsDateRange,
 }: CampaignsTableProps) {
+  const isMobile = useIsMobile()
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [selectedPerformanceFilter, setSelectedPerformanceFilter] =
     React.useState<CampaignPerformanceFilter>("ALL")
@@ -524,6 +527,30 @@ export function CampaignsTable({
     .getVisibleLeafColumns()
     .map((column) => column.id)
 
+  const renderExpandedRow = (campaign: CampaignRow) => (
+    <CampaignAdSetsExpandedRow
+      campaignId={campaign.id}
+      campaignObjective={campaign.objective}
+      accountId={campaign.tiktokAccountId}
+      columnVisibility={columnVisibility}
+      visibleColumnOrder={visibleColumnOrder}
+      queryKeyPrefix={adSetsQueryKeyPrefix}
+      fetchAdSets={fetchCampaignAdSets}
+      currency={currency}
+      enableTikTokManage={enableTikTokManage}
+      enableMetaExtendedMetrics={enableMetaExtendedMetrics}
+      prefetchedAdSets={
+        tikTokAdSetsByCampaignId?.[campaign.id]
+      }
+      adSetPerformanceFilter={
+        performanceCountsAtAdSetLevel
+          ? selectedPerformanceFilter
+          : undefined
+      }
+      metricsDateRange={metricsDateRange}
+    />
+  )
+
   return (
     <div className="min-w-0 w-full max-w-full space-y-3">
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -588,6 +615,15 @@ export function CampaignsTable({
         </p>
       ) : null}
 
+      {isMobile ? (
+        <CampaignMobileCards
+          table={table}
+          expandedCampaignIds={expandedCampaignIds}
+          renderExpandedRow={renderExpandedRow}
+          isLoading={isLoading}
+          error={error}
+        />
+      ) : (
       <div className="min-w-0 w-full max-w-full rounded-lg border">
         <Table>
           <TableHeader>
@@ -600,7 +636,7 @@ export function CampaignsTable({
                       key={header.id}
                       className={cn(
                         isNameCol &&
-                          "sticky left-0 z-[2] min-w-[22rem] max-w-[40rem] whitespace-normal bg-background shadow-[2px_0_6px_-2px_rgba(0,0,0,0.12)] dark:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.4)]"
+                          "sticky left-0 z-[2] min-w-[15rem] xl:min-w-[22rem] max-w-[40rem] whitespace-normal bg-background shadow-[2px_0_6px_-2px_rgba(0,0,0,0.12)] dark:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.4)]"
                       )}
                     >
                       {header.isPlaceholder
@@ -639,7 +675,7 @@ export function CampaignsTable({
                             key={cell.id}
                             className={cn(
                               isNameCol &&
-                                "sticky left-0 z-[1] min-w-[22rem] max-w-[40rem] whitespace-normal bg-background shadow-[2px_0_6px_-2px_rgba(0,0,0,0.12)] group-hover:bg-muted/50 group-aria-[expanded=true]:bg-muted/50 dark:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.4)]"
+                                "sticky left-0 z-[1] min-w-[15rem] xl:min-w-[22rem] max-w-[40rem] whitespace-normal bg-background shadow-[2px_0_6px_-2px_rgba(0,0,0,0.12)] group-hover:bg-muted group-aria-[expanded=true]:bg-muted dark:shadow-[2px_0_6px_-2px_rgba(0,0,0,0.4)]"
                             )}
                           >
                             {flexRender(
@@ -656,27 +692,7 @@ export function CampaignsTable({
                           colSpan={visibleColumnsCount}
                           className="max-w-0 whitespace-normal p-0"
                         >
-                          <CampaignAdSetsExpandedRow
-                            campaignId={row.original.id}
-                            campaignObjective={row.original.objective}
-                            accountId={row.original.tiktokAccountId}
-                            columnVisibility={columnVisibility}
-                            visibleColumnOrder={visibleColumnOrder}
-                            queryKeyPrefix={adSetsQueryKeyPrefix}
-                            fetchAdSets={fetchCampaignAdSets}
-                            currency={currency}
-                            enableTikTokManage={enableTikTokManage}
-                            enableMetaExtendedMetrics={enableMetaExtendedMetrics}
-                            prefetchedAdSets={
-                              tikTokAdSetsByCampaignId?.[row.original.id]
-                            }
-                            adSetPerformanceFilter={
-                              performanceCountsAtAdSetLevel
-                                ? selectedPerformanceFilter
-                                : undefined
-                            }
-                            metricsDateRange={metricsDateRange}
-                          />
+                          {renderExpandedRow(row.original)}
                         </TableCell>
                       </TableRow>
                     ) : null}
@@ -687,6 +703,7 @@ export function CampaignsTable({
           </TableBody>
         </Table>
       </div>
+      )}
 
       <CampaignDetailsSheet
         campaign={detailsCampaign}

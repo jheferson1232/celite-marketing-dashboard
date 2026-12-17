@@ -66,17 +66,17 @@ export function KpiCards({
   ]
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-8 2xl:gap-4">
       {kpis.map((kpi, i) => (
         <Card key={i} className="border-border/50 shadow-none" size="sm">
-          <CardContent className="flex flex-col gap-1 p-4">
+          <CardContent className="flex min-w-0 flex-col gap-1 group-data-[size=sm]/card:px-3">
             <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
               {kpi.label}
             </span>
             {isLoading ? (
               <Skeleton className="h-7 w-20" />
             ) : (
-              <span className="text-xl font-bold tracking-tight">
+              <span className="text-lg font-bold tracking-tight break-words sm:text-base lg:text-xl">
                 {kpi.value}
               </span>
             )}

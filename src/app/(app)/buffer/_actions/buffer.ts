@@ -2,10 +2,13 @@
 
 import { createServerAction } from "@/lib/create-server-action"
 import {
+  addBufferManualAds,
   getSavedBufferSnapshot,
   refreshBufferBoard,
   refreshBufferSnapshot,
   refreshBufferTikTokInvestments,
+  removeBufferManualAd,
+  type BufferManualAdKey,
 } from "@/lib/services/buffer/buffer-store"
 
 export const getSavedBufferSnapshotAction = createServerAction(async () =>
@@ -18,6 +21,16 @@ export const refreshBufferBoardAction = createServerAction(
 
 export const refreshBufferTikTokInvestmentsAction = createServerAction(async () =>
   refreshBufferTikTokInvestments()
+)
+
+export const addBufferManualAdsAction = createServerAction(
+  async (input: { postId: string; ads: BufferManualAdKey[] }) =>
+    addBufferManualAds(input)
+)
+
+export const removeBufferManualAdAction = createServerAction(
+  async (input: { postId: string } & BufferManualAdKey) =>
+    removeBufferManualAd(input)
 )
 
 export const refreshBufferSnapshotAction = createServerAction(

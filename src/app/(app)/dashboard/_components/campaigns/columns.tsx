@@ -89,9 +89,10 @@ export function getCampaignColumns({
         const isActive = row.original.status === "ACTIVE"
         return (
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 py-0.5 pl-3 font-medium">
+            <div className="flex min-w-0 items-start gap-2">
             <div
               className={cn(
-                "h-2 w-2 shrink-0 rounded-full",
+                "mt-1.5 h-2 w-2 shrink-0 rounded-full",
                 isActive ? "bg-blue-500" : "bg-gray-400"
               )}
               title={
@@ -105,6 +106,7 @@ export function getCampaignColumns({
             <span className="whitespace-normal break-words leading-snug">
               {row.original.name}
             </span>
+            </div>
             {originPlatform === "tiktok" && row.original.id ? (
               <TikTokCampaignLaunchSourceLabel campaignId={row.original.id} />
             ) : null}

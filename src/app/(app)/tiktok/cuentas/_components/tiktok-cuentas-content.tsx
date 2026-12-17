@@ -29,6 +29,7 @@ import {
 } from "../_actions/tiktok-ad-accounts"
 import { ConnectTikTokAccountButton } from "./connect-tiktok-account-button"
 import { ConnectTikTokAccountDialog } from "./connect-tiktok-account-dialog"
+import { RechargeTikTokBalanceButton } from "./recharge-tiktok-balance-button"
 import { TikTokAccountHealthMetrics } from "./tiktok-account-health-metrics"
 import { TikTokAdvertiserStatusBadge } from "./tiktok-advertiser-status-badge"
 
@@ -103,6 +104,29 @@ export function TikTokCuentasContent() {
   })
 
   const invalidate = () => invalidateAccounts(queryClient)
+
+  const [rechargeNotice, setRechargeNotice] = useState<{
+    advertiserId: string
+    idCopied: boolean
+  } | null>(null)
+
+  const handleRechargeOpened = (advertiserId: string, idCopied: boolean) => {
+    setRechargeNotice({ advertiserId, idCopied })
+  }
+
+  // El pago ocurre en otra pestaña: al volver se consulta el saldo de nuevo.
+  useEffect(() => {
+    if (!rechargeNotice) return
+    const refreshOnReturn = () => {
+      if (document.visibilityState !== "visible") return
+      void queryClient.invalidateQueries({
+        queryKey: ACCOUNTS_HEALTH_QUERY_KEY,
+      })
+    }
+    document.addEventListener("visibilitychange", refreshOnReturn)
+    return () =>
+      document.removeEventListener("visibilitychange", refreshOnReturn)
+  }, [rechargeNotice, queryClient])
 
   const connectMutation = useMutation({
     mutationFn: (input: {
@@ -340,6 +364,27 @@ export function TikTokCuentasContent() {
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-stretch gap-2 sm:min-w-[180px]">
+                  <RechargeTikTokBalanceButton
+                    advertiserId={account.advertiserId}
+                    ownerBcId={
+                      healthByAccountId.get(account.id)?.ownerBcId ?? null
+                    }
+                    isLoading={accountsHealthQuery.isLoading}
+                    onOpen={(idCopied) =>
+                      handleRechargeOpened(account.advertiserId, idCopied)
+                    }
+                  />
+                  {rechargeNotice?.advertiserId === account.advertiserId ? (
+                    <p
+                      role="status"
+                      className="text-muted-foreground text-xs lg:max-w-[190px]"
+                    >
+                      {rechargeNotice.idCopied
+                        ? "ID copiado: pégalo en TikTok para ubicar la cuenta."
+                        : "Ubica la cuenta en TikTok por su ID."}{" "}
+                      El saldo se actualiza al volver aquí.
+                    </p>
+                  ) : null}
                   <Button
                     type="button"
                     variant={account.isDefaultForTests ? "secondary" : "outline"}

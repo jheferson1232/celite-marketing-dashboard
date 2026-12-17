@@ -178,17 +178,18 @@ export function TikTokContent() {
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-6 p-4 sm:gap-8 sm:p-6 lg:p-8">
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
           Dashboard TikTok
         </h1>
-        <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto">
           <TikTokAccountSelect
             accounts={accounts}
             value={accountId}
             onChange={handleAccountChange}
             disabled={isLoadingAccounts}
             compact
+            className="h-9 w-full max-w-none sm:w-auto"
           />
           <DateRangePicker
             from={dateRange.from}
@@ -201,7 +202,7 @@ export function TikTokContent() {
             <Button
               type="button"
               variant="outline"
-              className="h-8 min-w-0 flex-1 gap-2 px-3 sm:h-9 sm:w-auto sm:flex-none"
+              className="h-9 min-w-0 flex-1 gap-2 px-3 sm:h-9 sm:w-auto sm:flex-none"
               onClick={handleReload}
               disabled={isReloading || !accountId}
             >
