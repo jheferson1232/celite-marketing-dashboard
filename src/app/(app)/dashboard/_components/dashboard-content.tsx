@@ -1,5 +1,6 @@
 "use client"
 
+import { MetaCampaignProductAutoButton } from "./campaigns/meta-campaign-product-auto-button"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { runServerAction } from "@/lib/server-action"
@@ -312,7 +313,12 @@ export function DashboardContent() {
                 ? (extendedMetricsError as Error)
                 : null
             }
-            toolbarExtra={archivedMenu}
+            toolbarExtra={
+              <>
+                {archivedMenu}
+                <MetaCampaignProductAutoButton campaigns={campaignsEnriched} />
+              </>
+            }
             onArchiveCampaign={archiveCampaign}
             originPlatform="meta"
             currency={currency}
