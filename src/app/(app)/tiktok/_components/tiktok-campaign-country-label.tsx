@@ -31,6 +31,9 @@ export const TIKTOK_CAMPAIGN_COUNTRIES_QUERY_KEY = [
 const COUNTRY_BADGE_CLASS: Record<CampaignCountryValue, string> = {
   pe: "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300",
   co: "border-yellow-500/50 bg-yellow-500/10 text-yellow-800 dark:text-yellow-300",
+  mx: "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-300",
+  cl: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  us: "border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
 }
 
 export function TikTokCampaignCountryLabel({
@@ -75,7 +78,7 @@ export function TikTokCampaignCountryLabel({
             aria-label={
               label ? `País: ${label}. Cambiar país` : "Elegir país"
             }
-            title={label ? `País: ${label}` : "País: Perú o Colombia"}
+            title={label ? `País: ${label}` : "Elegir país"}
           >
             {label && current ? (
               <Badge

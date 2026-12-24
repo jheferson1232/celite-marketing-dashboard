@@ -54,11 +54,9 @@ export function CampaignCountryFilter({
   const { query, map } = useCountryByCampaignId()
 
   const counts = React.useMemo(() => {
-    const next: Record<CountryFilterValue, number> = {
-      pe: 0,
-      co: 0,
-      untagged: 0,
-    }
+    const next = Object.fromEntries(
+      [...CAMPAIGN_COUNTRIES, "untagged"].map((value) => [value, 0])
+    ) as Record<CountryFilterValue, number>
     for (const campaignId of campaignIds) {
       next[map.get(campaignId) ?? "untagged"] += 1
     }
