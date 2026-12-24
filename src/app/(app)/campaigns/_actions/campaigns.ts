@@ -141,6 +141,7 @@ export const updateCampaignDetailAction = createServerAction(
     status: CampaignStatus
     pixelId?: string
     authCode?: string
+    country?: CampaignCountryValue | null
     aboDynamic?: ABODynamicFields
     aboLandingPages?: UpdateCampaignABOInput["landingPages"]
     aboCreatives?: UpdateCampaignABOInput["creatives"]
@@ -153,6 +154,7 @@ export const updateCampaignDetailAction = createServerAction(
       status: input.status,
       pixelId: input.pixelId,
       authCode: input.authCode,
+      country: input.country,
       ...(input.aboDynamic &&
       input.aboLandingPages &&
       input.aboCreatives

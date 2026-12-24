@@ -15,15 +15,12 @@ import type {
 } from "@/lib/config/tiktok-strategies"
 import type { TikTokStrategyId } from "@/lib/config/tiktok-strategies"
 import type { CampaignStatus } from "@/lib/campaigns/status"
-import {
-  CAMPAIGN_COUNTRIES,
-  CAMPAIGN_COUNTRY_LABELS,
-  type CampaignCountryValue,
-} from "@/lib/services/campaign-country.shared"
+import type { CampaignCountryValue } from "@/lib/services/campaign-country.shared"
 import {
   buildEmptyABOStrategyConfig,
   buildEmptyCBOStrategyConfig,
 } from "@/lib/services/campaign-strategy-builder"
+import { CampaignCountrySelect } from "./campaign-country-select"
 import {
   createCampaignAction,
   listTikTokStrategiesAction,
@@ -44,7 +41,7 @@ export function CampaignCreateContent() {
   const [pendingName, setPendingName] = useState("")
   const [pendingStatus, setPendingStatus] = useState<CampaignStatus>("draft")
   const [strategy, setStrategy] = useState<TikTokStrategyId>("ABO")
-  const [country, setCountry] = useState<CampaignCountryValue>("pe")
+  const [country, setCountry] = useState<CampaignCountryValue | "">("")
   const [strategyFormKey, setStrategyFormKey] = useState(0)
   const [pendingVariantId, setPendingVariantId] = useState("")
   const [pendingVariantName, setPendingVariantName] = useState("")
@@ -117,7 +114,7 @@ export function CampaignCreateContent() {
             strategy,
             pixelId: pendingPixelId,
             authCode: pendingAuthCode.trim() || undefined,
-            country,
+            country: country || null,
             aboDynamic: {
               ...pendingAbo.dynamic,
               variantId: pendingVariantId,
@@ -142,7 +139,7 @@ export function CampaignCreateContent() {
             strategy,
             pixelId: pendingPixelId,
             authCode: pendingAuthCode.trim() || undefined,
-            country,
+            country: country || null,
             cboDynamic: {
               ...pendingCbo.dynamic,
               variantId: pendingVariantId,
@@ -173,6 +170,7 @@ export function CampaignCreateContent() {
 
   const canSave =
     pendingName.trim().length > 0 &&
+    country !== "" &&
     pendingPixelId.trim().length > 0 &&
     (strategy === "ABO" || strategy === "CBO") &&
     hasStrategyPayload &&
@@ -268,32 +266,12 @@ export function CampaignCreateContent() {
               </p>
             </div>
 
-            <div className="space-y-2">
-              <label
-                htmlFor="campaign-create-country"
-                className="text-sm font-medium"
-              >
-                País
-              </label>
-              <select
-                id="campaign-create-country"
-                className="border-input bg-background flex h-9 w-full rounded-md border px-3 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                value={country}
-                disabled={createMutation.isPending}
-                onChange={(event) =>
-                  setCountry(event.target.value as CampaignCountryValue)
-                }
-              >
-                {CAMPAIGN_COUNTRIES.map((value) => (
-                  <option key={value} value={value}>
-                    {CAMPAIGN_COUNTRY_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-muted-foreground">
-                Al lanzar, la campaña de TikTok queda etiquetada con este país.
-              </p>
-            </div>
+            <CampaignCountrySelect
+              id="campaign-create-country"
+              value={country}
+              disabled={createMutation.isPending}
+              onChange={setCountry}
+            />
 
             {strategy === "ABO" ? (
               <>
@@ -344,6 +322,7 @@ export function CampaignCreateContent() {
           <Button
             type="button"
             disabled={!canSave}
+            title={country === "" ? "Elegí el país de la campaña" : undefined}
             onClick={() => createMutation.mutate()}
           >
             <RiSaveLine className="size-4" />

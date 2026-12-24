@@ -435,10 +435,16 @@ export async function updateCampaignDetail(
     status: CampaignStatus
     pixelId?: string
     authCode?: string
+    /** undefined = no cambiar; null = quitar país. */
+    country?: CampaignCountryValue | null
     abo?: UpdateCampaignABOInput
     cbo?: UpdateCampaignCBOInput
   }
 ): Promise<CampaignRecord> {
+  if (input.country && !CAMPAIGN_COUNTRIES.includes(input.country)) {
+    throw new Error("País no válido")
+  }
+
   const existing = await prisma.campaign.findUnique({
     where: { id: campaignId },
     select: { id: true, name: true, strategy: true, config: true },
@@ -561,6 +567,7 @@ export async function updateCampaignDetail(
       name: trimmedName,
       status: input.status,
       ...(config ? { config } : {}),
+      ...(input.country !== undefined ? { country: input.country } : {}),
     },
   })
 

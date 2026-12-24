@@ -29,7 +29,12 @@ import {
 import type { LaunchCheckItem } from "./launch-preflight"
 import { markTikTokCampaignLaunchedFromDashboard } from "./campaign-launch-source"
 import { setTikTokCampaignCountry } from "./campaign-country"
-import { TIKTOK_LOCATION_ID_BY_COUNTRY } from "@/lib/services/campaign-country.shared"
+import {
+  CAMPAIGN_COUNTRY_LABELS,
+  TIKTOK_LOCATION_ID_BY_COUNTRY,
+  type CampaignCountryValue,
+} from "@/lib/services/campaign-country.shared"
+import { listTikTokAvailableCountryLocationIds } from "./available-countries"
 import { stageCampaignAdgroupVideosFromBlob } from "./stage-campaign-videos"
 import { hasTikTokCredentialsConfigured } from "./tiktok-credentials.server"
 import { listTikTokAdAccounts } from "./ad-accounts"
@@ -69,6 +74,54 @@ export type LaunchFromCampaignSummary = {
 }
 
 const LAUNCHABLE_STATUSES = new Set(["draft", "ready", "running"])
+
+function countryUnavailableMessage(
+  country: CampaignCountryValue,
+  accountName: string | null
+): string {
+  const account = accountName ? `la cuenta «${accountName}»` : "esta cuenta"
+  return `TikTok no permite anunciar en ${CAMPAIGN_COUNTRY_LABELS[country]} con ${account}. Elegí otro país o conectá una cuenta de ese país.`
+}
+
+async function checkCampaignCountry(
+  campaign: CampaignRecord,
+  accountName: string | null
+): Promise<LaunchCheckItem> {
+  if (!campaign.country) {
+    return {
+      ok: false,
+      label: "País",
+      detail: "Elegí el país de la campaña antes de lanzar",
+    }
+  }
+  const label = CAMPAIGN_COUNTRY_LABELS[campaign.country]
+  try {
+    const available = await listTikTokAvailableCountryLocationIds(
+      campaign.config.campaign.objective
+    )
+    if (
+      available.size > 0 &&
+      !available.has(TIKTOK_LOCATION_ID_BY_COUNTRY[campaign.country])
+    ) {
+      return {
+        ok: false,
+        label: "País",
+        detail: countryUnavailableMessage(campaign.country, accountName),
+      }
+    }
+  } catch (error) {
+    console.error("[launch] no se pudo consultar países disponibles", error)
+  }
+  return { ok: true, label: "País", detail: label }
+}
+
+/** TikTok responde en inglés cuando la cuenta no puede anunciar en el país. */
+function isLocationUnavailableError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /location isn't available|location is not available/i.test(error.message)
+  )
+}
 
 async function checkTikTokEnv(): Promise<LaunchCheckItem> {
   const ok = await hasTikTokCredentialsConfigured()
@@ -293,6 +346,7 @@ async function buildCampaignLaunchPreflight(
               .join(" · "),
   })
 
+  checks.push(await checkCampaignCountry(campaign, testAccount?.name ?? null))
   checks.push(await checkTikTokEnv())
 
   const blocking = checks.filter((c) => !c.ok)
@@ -366,6 +420,7 @@ export async function launchTikTokCampaignFromCampaign(
 ): Promise<{ message: string; summary: LaunchFromCampaignSummary }> {
   const metrics = new LaunchMetrics()
   let stagedCleanup: (() => void) | null = null
+  let launchCountry: CampaignCountryValue | null = null
 
   setLaunchProgress(campaignId, {
     stage: "staging",
@@ -376,6 +431,7 @@ export async function launchTikTokCampaignFromCampaign(
 
   try {
     const campaign = await getCampaignForTikTokLaunch(campaignId)
+    launchCountry = campaign.country
     const preflight = await buildCampaignLaunchPreflight(campaign)
 
     if (!preflight.ready) {
@@ -455,7 +511,11 @@ export async function launchTikTokCampaignFromCampaign(
       message: formatLaunchFromCampaignMessage(summary),
       summary,
     }
-  } catch (error) {
+  } catch (rawError) {
+    const error =
+      isLocationUnavailableError(rawError) && launchCountry
+        ? new Error(countryUnavailableMessage(launchCountry, null))
+        : rawError
     setLaunchProgress(campaignId, {
       stage: "error",
       current: 0,

@@ -28,6 +28,11 @@ import {
   updateCampaignDetailAction,
   updateCampaignStrategyAction,
 } from "../_actions/campaigns"
+import {
+  CAMPAIGN_COUNTRY_LABELS,
+  type CampaignCountryValue,
+} from "@/lib/services/campaign-country.shared"
+import { CampaignCountrySelect } from "./campaign-country-select"
 import { CampaignDeleteDialog } from "./campaign-delete-dialog"
 import { CampaignGeneralSection } from "./campaign-general-section"
 import { CampaignLaunchDialog } from "./campaign-launch-dialog"
@@ -49,6 +54,7 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
   const queryClient = useQueryClient()
   const [pendingName, setPendingName] = useState("")
   const [pendingStatus, setPendingStatus] = useState<CampaignStatus>("draft")
+  const [pendingCountry, setPendingCountry] = useState<CampaignCountryValue | "">("")
   const [pendingVariantId, setPendingVariantId] = useState("")
   const [pendingVariantName, setPendingVariantName] = useState("")
   const [pendingPixelId, setPendingPixelId] = useState("")
@@ -93,6 +99,7 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
 
     setPendingName(campaign.name)
     setPendingStatus(campaign.status)
+    setPendingCountry(campaign.country ?? "")
 
     if (campaign.strategy === "ABO") {
       const config = campaign.config as ABOStrategyConfig
@@ -130,7 +137,9 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
     if (!campaign) return false
 
     const generalDirty =
-      pendingName.trim() !== campaign.name || pendingStatus !== campaign.status
+      pendingName.trim() !== campaign.name ||
+      pendingStatus !== campaign.status ||
+      pendingCountry !== (campaign.country ?? "")
 
     if (campaign.strategy === "ABO" && pendingAbo) {
       const config = campaign.config as ABOStrategyConfig
@@ -194,6 +203,7 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
     pendingAbo,
     pendingCbo,
     pendingAuthCode,
+    pendingCountry,
     pendingName,
     pendingPixelId,
     pendingStatus,
@@ -239,6 +249,7 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
           status: pendingStatus,
           pixelId: pendingPixelId,
           authCode: pendingAuthCode.trim(),
+          country: pendingCountry || null,
           ...(campaign.strategy === "ABO" && pendingAbo
             ? {
                 aboDynamic: {
@@ -357,6 +368,7 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
 
   const canLaunch =
     !isDirty &&
+    Boolean(campaign.country) &&
     (campaign.strategy === "ABO" || campaign.strategy === "CBO") &&
     canLaunchByStatus &&
     hasValidStrategyConfig &&
@@ -369,6 +381,7 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
       return "Esperá a que terminen los cambios…"
     }
     if (isDirty) return "Guardá los cambios antes de lanzar"
+    if (!campaign.country) return "Elegí el país antes de lanzar"
     if (campaign.strategy !== "ABO" && campaign.strategy !== "CBO") {
       return "Solo se puede lanzar con estrategia ABO o CBO"
     }
@@ -403,6 +416,10 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
               </h1>
               <p className="text-sm text-muted-foreground">
                 Estrategia: {campaign.strategy}
+                {" · "}País:{" "}
+                {campaign.country
+                  ? CAMPAIGN_COUNTRY_LABELS[campaign.country]
+                  : "sin elegir"}
               </p>
             </div>
           </div>
@@ -492,6 +509,16 @@ export function CampaignDetailContent({ campaignId }: CampaignDetailContentProps
                 }
               </p>
             </div>
+
+            <CampaignCountrySelect
+              id="campaign-detail-country"
+              value={pendingCountry}
+              disabled={saveMutation.isPending || strategyMutation.isPending}
+              onChange={(country) => {
+                setPendingCountry(country)
+                setSaveNotice(null)
+              }}
+            />
 
             {campaign.strategy === "ABO" && aboConfig && pendingAbo ? (
               <>
