@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   RiArchiveLine,
+  RiFootprintLine,
   RiBarChartGroupedLine,
   RiBrainLine,
   RiChat3Line,
@@ -121,6 +122,12 @@ const navItems = [
     title: "Baúl",
     href: "/baul",
     icon: RiArchiveLine,
+  },
+  {
+    id: "disenador",
+    title: "Diseñar calzado",
+    href: "/disenador",
+    icon: RiFootprintLine,
   },
 ] as const
 

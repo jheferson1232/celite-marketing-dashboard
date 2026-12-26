@@ -631,3 +631,21 @@ model TikTokCommentDecision {
   @@index([runId])
   @@map("TikTokCommentDecision")
 }
+
+/** Diseño de calzado generado con IA en /disenador. */
+model ShoeDesign {
+  id        String   @id @default(cuid())
+  /** Nombre opcional que pone el usuario. */
+  name      String?
+  /** Parámetros elegidos (tipo, material, colores, suela…). */
+  params    Json
+  prompt    String
+  imageUrl  String
+  /** Boceto o diseño base usado como referencia. */
+  sketchUrl String?
+  model     String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("ShoeDesign")
+}
