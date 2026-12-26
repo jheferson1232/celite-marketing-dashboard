@@ -131,10 +131,20 @@ export function SummaryContent() {
         <TabsList>
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="peru">Perú</TabsTrigger>
+          <TabsTrigger value="mexico">México</TabsTrigger>
+          <TabsTrigger value="chile">Chile</TabsTrigger>
         </TabsList>
 
         <TabsContent value="peru" className="min-w-0">
           <SummaryCountryContent dateRange={dateRange} country="pe" />
+        </TabsContent>
+
+        <TabsContent value="mexico" className="min-w-0">
+          <SummaryCountryContent dateRange={dateRange} country="mx" />
+        </TabsContent>
+
+        <TabsContent value="chile" className="min-w-0">
+          <SummaryCountryContent dateRange={dateRange} country="cl" />
         </TabsContent>
 
         <TabsContent
